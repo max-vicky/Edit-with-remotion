@@ -3,7 +3,8 @@ import '../symbol-dispose';
 import {expect, test} from 'vitest';
 import {server} from 'vitest/browser';
 import {renderStillOnWeb} from '../render-still-on-web';
-import {expectNativePixels} from './expect-native-pixels';
+import {expectNativePixels, expectExactPixels} from './expect-native-pixels';
+import {captionedCanvas} from './fixtures/captioned-canvas';
 import {rotatedBitmap} from './fixtures/rotated-bitmap';
 import {compareNativePixels} from './native-reference';
 
@@ -556,6 +557,227 @@ test.runIf(server.browser === 'chromium')(
 				})),
 			],
 		});
+	},
+);
+
+test.runIf(server.browser === 'chromium').each([2, 4])(
+	'samples a zoomed canvas with a caption on frame %i',
+	async (frame) => {
+		await expectNativePixels({
+			composition: {...captionedCanvas, width: 200, height: 100},
+			frame,
+			scale: 1,
+		});
+	},
+);
+
+test.runIf(server.browser === 'chromium')(
+	'keeps canvas edges unchanged for hidden siblings',
+	async () => {
+		const render = async (frame: number) =>
+			(
+				await renderStillOnWeb({
+					composition: captionedCanvas,
+					frame,
+					inputProps: {},
+					allowHtmlInCanvas: false,
+					licenseKey: 'free-license',
+				})
+			).blob({format: 'png'});
+		await expectExactPixels(captionedCanvas, await render(8), await render(9));
+		await expectExactPixels(
+			captionedCanvas,
+			await render(10),
+			await render(11),
+		);
+		for (const first of [66, 68, 70, 72, 74, 76]) {
+			await expectExactPixels(
+				captionedCanvas,
+				await render(first),
+				await render(first + 1),
+			);
+		}
+
+		const offstage = await render(38);
+		await expectExactPixels(
+			captionedCanvas,
+			await render(64),
+			await render(65),
+		);
+		await expectExactPixels(captionedCanvas, offstage, await render(63));
+		await expectExactPixels(captionedCanvas, offstage, await render(62));
+		await expectExactPixels(captionedCanvas, offstage, await render(59));
+		for (const frame of [60, 61])
+			await expectExactPixels(
+				captionedCanvas,
+				await render(8),
+				await render(frame),
+			);
+		await expectExactPixels(captionedCanvas, offstage, await render(56));
+		await expectExactPixels(
+			captionedCanvas,
+			await render(57),
+			await render(58),
+		);
+		await expectExactPixels(
+			captionedCanvas,
+			await render(52),
+			await render(53),
+		);
+		await expectExactPixels(
+			captionedCanvas,
+			await render(54),
+			await render(55),
+		);
+		await expectExactPixels(captionedCanvas, offstage, await render(49));
+		await expectExactPixels(
+			captionedCanvas,
+			await render(50),
+			await render(51),
+		);
+		await expectExactPixels(
+			captionedCanvas,
+			await render(46),
+			await render(47),
+		);
+		await expectExactPixels(captionedCanvas, offstage, await render(48));
+		await expectExactPixels(captionedCanvas, offstage, await render(39));
+		await expectExactPixels(
+			captionedCanvas,
+			await render(43),
+			await render(42),
+		);
+		await expectExactPixels(
+			captionedCanvas,
+			await render(40),
+			await render(41),
+		);
+		await expectExactPixels(
+			captionedCanvas,
+			await render(44),
+			await render(45),
+		);
+		const fill = await render(12);
+		for (const frame of [
+			13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 28, 29, 30, 31, 34, 35,
+		])
+			await expectExactPixels(captionedCanvas, fill, await render(frame));
+		await expectExactPixels(
+			captionedCanvas,
+			await render(32),
+			await render(33),
+		);
+		await expectExactPixels(
+			captionedCanvas,
+			await render(36),
+			await render(37),
+		);
+		const empty = await render(25);
+		for (const frame of [26, 27])
+			await expectExactPixels(captionedCanvas, empty, await render(frame));
+		const tint = await render(5);
+		for (const frame of [6, 7, 18])
+			await expectExactPixels(captionedCanvas, tint, await render(frame));
+	},
+);
+
+const ZoomBar = () => {
+	const frame = useCurrentFrame();
+	return (
+		<div style={{position: 'absolute', inset: 0, background: '#152344'}}>
+			<div
+				style={{
+					position: 'absolute',
+					width: 48,
+					height: 32,
+					left: 16,
+					top: 7,
+					transform: 'scale(1.25)',
+					overflow: 'hidden',
+				}}
+			>
+				<canvas
+					ref={(el) => {
+						if (!el) return;
+						const ctx = el.getContext('2d')!;
+						ctx.fillStyle = '#ffc150';
+						ctx.fillRect(0, 0, 48, 32);
+						ctx.fillStyle = '#00aaaa';
+						ctx.fillRect(11, 5, 25, 15);
+					}}
+					width={48}
+					height={32}
+					style={{display: 'block', objectFit: 'cover'}}
+				/>
+				{frame === 4 ? (
+					<section style={{position: 'absolute', inset: 0}} />
+				) : frame === 7 ? (
+					<div
+						style={{
+							position: 'absolute',
+							left: 72,
+							bottom: 8,
+							width: 32,
+							height: 8,
+							boxShadow: '-64px 0 #101014',
+						}}
+					/>
+				) : frame >= 5 ? (
+					<div
+						style={{
+							position: 'absolute',
+							left: 8,
+							top: 8,
+							width: 0,
+							height: 0,
+							border: '8px solid #101014',
+							overflow: frame === 5 ? 'visible' : 'hidden',
+						}}
+					/>
+				) : frame === 1 ? null : (
+					<div
+						style={{
+							position: 'absolute',
+							left: frame === 3 ? 60 : 8,
+							bottom: 8,
+							width: 32,
+							height: frame === 2 ? 0 : 8,
+							backgroundColor: '#101014',
+						}}
+					/>
+				)}
+			</div>
+		</div>
+	);
+};
+
+test.runIf(server.browser === 'chromium')(
+	'samples a zoomed canvas beneath an opaque bar',
+	async () => {
+		const zoomBar = {
+			id: 'ZoomBar',
+			width: 80,
+			height: 46,
+			durationInFrames: 8,
+			fps: 30,
+			component: ZoomBar,
+		};
+		await expectNativePixels({composition: zoomBar, frame: 0, scale: 1});
+		const render = async (frame: number) =>
+			(
+				await renderStillOnWeb({
+					composition: zoomBar,
+					frame,
+					licenseKey: 'free-license',
+					inputProps: {},
+					allowHtmlInCanvas: false,
+				})
+			).blob({format: 'png'});
+		const plain = await render(1);
+		await expectExactPixels(zoomBar, await render(0), await render(7));
+		await expectExactPixels(zoomBar, await render(5), await render(6));
+		for (const frame of [2, 3, 4])
+			await expectExactPixels(zoomBar, plain, await render(frame));
 	},
 );
 

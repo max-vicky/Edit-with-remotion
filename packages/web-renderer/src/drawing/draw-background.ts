@@ -4,6 +4,7 @@ import {createLayer} from '../take-screenshot';
 import {splitAtTopLevel} from './background-image-rect';
 import {getBlendMode, hasOwnFractionalScroll} from './calculate-transforms';
 import {getNarrowerRect} from './clamp-rect-to-parent-bounds';
+import {hasGeneratedBoxes} from './generated-boxes';
 import {getBackgroundFill, isColorTransparent} from './get-background-fill';
 import {
 	getBoxBasedOnBackgroundClip,
@@ -348,6 +349,9 @@ export const drawBackground = async ({
 	}
 
 	if (clipText) {
+		// With no glyphs there is no mask. Painting the empty box with
+		// background-clip reset would turn its own fill into the mask.
+		if (!element.hasChildNodes() && !hasGeneratedBoxes(element)) return;
 		// An empty layer would composite the glyph mask itself on disposal.
 		if (
 			backgroundImage === 'none' &&
