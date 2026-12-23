@@ -24,6 +24,7 @@ import {
 	movingBackdrop,
 	projectedBackdrop,
 } from './fixtures/backdrop-filter';
+import {zoomedBackdrop} from './fixtures/zoomed-backdrop';
 import {
 	type NativeFixture,
 	captureNativeReference,
@@ -512,6 +513,7 @@ test.runIf(server.browser === 'chromium')(
 					},
 					frame: 0,
 				})),
+				{composition: zoomedBackdrop, frame: 1},
 			],
 		});
 	},
