@@ -19,6 +19,7 @@ import {isColorTransparent} from './get-background-fill';
 import {getContentBox} from './get-padding-box';
 import {hasHardImageEdges} from './has-hard-image-edges';
 import {hasTranslatedBounds} from './has-translated-bounds';
+import {projectedGridOffset} from './projected-grid-offset';
 import {turnSvgIntoDrawable} from './turn-svg-into-drawable';
 
 const getReadableImageError = (
@@ -503,6 +504,7 @@ export const canSnapCover = ({
  * Draw an image or canvas element using the object-fit CSS property.
  */
 const drawReplacedElement = async ({
+	projectedOrigin,
 	snappedCover,
 	canvasLayout,
 	parentZoom,
@@ -513,6 +515,7 @@ const drawReplacedElement = async ({
 	computedStyle,
 	contextToDraw,
 }: {
+	projectedOrigin: InternalState['projectedOrigin'];
 	snappedCover: boolean;
 	canvasLayout: DOMRect | null;
 	parentZoom: boolean | null;
@@ -623,16 +626,28 @@ const drawReplacedElement = async ({
 		((parentZoom && drawable.parentElement?.childNodes.length === 1) ||
 			fitSize.width !== dimensions.width ||
 			fitSize.height !== dimensions.height);
+	// The DOM still reports viewport coordinates after the plane has been
+	// aligned. Snap the fitted edges relative to the texture being painted.
+	let snapOrigin: Pick<DOMRect, 'left' | 'top'> | null = null;
+	if (snappedCover) snapOrigin = dimensions;
+	else if (
+		(chromiumCanvas && needsSnapOrigin) ||
+		snapFirefoxCanvas ||
+		snapImage
+	) {
+		const box = drawable.getBoundingClientRect();
+		if (projectedOrigin) {
+			const grid = projectedGridOffset(projectedOrigin, null);
+			snapOrigin = {left: box.left - grid.x, top: box.top - grid.y};
+		} else snapOrigin = box;
+	}
+
 	const result = calculateObjectFit({
 		visibleOverflow: getVisibleOverflow(computedStyle, userAgent),
 		quantizePosition: snapImage,
 		objectFit,
 		objectPosition: computedStyle.objectPosition,
-		snapOrigin: snappedCover
-			? dimensions
-			: (chromiumCanvas && needsSnapOrigin) || snapFirefoxCanvas || snapImage
-				? drawable.getBoundingClientRect()
-				: null,
+		snapOrigin,
 		containerSize: {
 			width: fitSize.width,
 			height: fitSize.height,
@@ -857,7 +872,7 @@ const drawReplacedElement = async ({
 
 export const drawDomElement = (
 	node: HTMLElement | SVGElement,
-	{visibility, imageCropBuffer}: InternalState,
+	{visibility, imageCropBuffer, projectedOrigin}: InternalState,
 	snappedCover: boolean,
 	canvasLayout: DOMRect | null,
 	parentZoom: boolean | null,
@@ -890,6 +905,7 @@ export const drawDomElement = (
 		if (node instanceof HTMLImageElement || node instanceof HTMLCanvasElement) {
 			try {
 				await drawReplacedElement({
+					projectedOrigin,
 					snappedCover,
 					canvasLayout,
 					parentZoom,
