@@ -269,6 +269,7 @@ import {roundedChart} from './fixtures/rounded-chart';
 import {scaleFixture} from './fixtures/scale';
 import {scaledFade, scalePrecomposeFixture} from './fixtures/scale-precompose';
 import {scaledBaseline} from './fixtures/scaled-baseline';
+import {scaledOpacity} from './fixtures/scaled-opacity';
 import {scaledTranslatedSvg} from './fixtures/scaled-translated-svg';
 import {scaledWrappedCaption} from './fixtures/scaled-wrapped-caption';
 import {selfTransformOrigin} from './fixtures/self-transform-origin';
@@ -617,6 +618,7 @@ export const Root: React.FC = () => {
 				<Composition {...opacityReset} />
 				<Composition {...opacityInherited} />
 				<Composition {...canvasTint} />
+				<Composition {...scaledOpacity} />
 				<Composition {...opaqueLayerOverFadingLayer} />
 				<Composition {...opaqueTargetText} />
 				<Composition {...opaqueTargetGroup} />
