@@ -292,6 +292,22 @@ export const drawElement = async ({
 		!hasCssTransform
 	)
 		rect = snapGradientBox(rect);
+	const layoutRect = rect;
+	const matchCanvas = encloseCanvas && !decorated;
+	// Snap in layout space before painting. The border, background and
+	// overflow clip need the same edges even when the border is dashed.
+	if (
+		computedStyle.overflow === 'hidden' &&
+		computedStyle.borderRadius !== '0px' &&
+		!hasCssTransform &&
+		scale === 1 &&
+		!matchCanvas &&
+		/Chrome\/|Chromium\//.test(navigator.userAgent) &&
+		![rect.left, rect.top, rect.right, rect.bottom].every(Number.isInteger)
+	) {
+		rect = snapGradientBox(rect);
+	}
+
 	let borderBox = rect;
 	let blurred =
 		internalState.backdropRoot?.element === element &&
@@ -746,7 +762,7 @@ export const drawElement = async ({
 				? 'none'
 				: computedStyle.clipPath,
 		element,
-		rect,
+		rect: layoutRect,
 	});
 
 	// Skip filters retained for inheritance. Keep the existing identity
@@ -833,7 +849,6 @@ export const drawElement = async ({
 	let overflowRect = rect;
 	// A software canvas and its backing share the same pixel centers.
 	// Accelerated canvases supply their own fractional edge coverage.
-	const matchCanvas = encloseCanvas && !decorated;
 	const hardCanvas = matchCanvas && hasHardImageEdges();
 	if (!hidden && !paintedRoundedFill && !shadowBox) {
 		// Rounded backdrops already include the shadow on their foreground layer.
@@ -959,7 +974,12 @@ export const drawElement = async ({
 			computedStyle.objectPosition === '50% 50%' &&
 			isTranslation(context.getTransform());
 		await draw({
-			dimensions: rect,
+			// Images and canvases apply their own layout rounding in calculateObjectFit.
+			dimensions:
+				element instanceof HTMLCanvasElement ||
+				element instanceof HTMLImageElement
+					? layoutRect
+					: rect,
 			computedStyle,
 			contextToDraw: context,
 			backdrop: null,
@@ -1015,6 +1035,7 @@ export const drawElement = async ({
 				context,
 				style: computedStyle,
 				rect,
+				layoutRect,
 				scale,
 			})) === true;
 	}
