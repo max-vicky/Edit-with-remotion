@@ -7,6 +7,7 @@ import {
 	backdropFilter,
 	borderedBackdrop,
 	shadowedBackdrop,
+	scaledBackdrop,
 	backdropCaption,
 	colorBackdropCases,
 } from './fixtures/backdrop-filter';
@@ -625,6 +626,7 @@ export const Root: React.FC = () => {
 			<Folder name="BackdropColor">
 				<Composition {...borderedBackdrop} />
 				<Composition {...shadowedBackdrop} />
+				<Composition {...scaledBackdrop} />
 				<Composition {...backdropCaption} />
 				{colorBackdropCases.map((scene) => (
 					<Composition
