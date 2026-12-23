@@ -274,6 +274,7 @@ import {scaledWrappedCaption} from './fixtures/scaled-wrapped-caption';
 import {selfTransformOrigin} from './fixtures/self-transform-origin';
 import {shadowCard} from './fixtures/shadow-card';
 import {simpleRotatedSvg} from './fixtures/simple-rotated-svg';
+import {slidingBackdrop} from './fixtures/sliding-backdrop';
 import {canvasTint} from './fixtures/solid-opacity';
 import {
 	mixedLayers,
@@ -626,6 +627,7 @@ export const Root: React.FC = () => {
 				<Composition {...borderedBackdrop} />
 				<Composition {...shadowedBackdrop} />
 				<Composition {...backdropCaption} />
+				<Composition {...slidingBackdrop} />
 				{colorBackdropCases.map((scene) => (
 					<Composition
 						key={scene.mode}
