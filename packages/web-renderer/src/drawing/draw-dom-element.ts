@@ -539,7 +539,7 @@ const drawReplacedElement = async ({
 	const intrinsicSize =
 		drawable instanceof HTMLImageElement
 			? {width: drawable.naturalWidth, height: drawable.naturalHeight}
-			: {width: drawable.width, height: drawable.height};
+			: drawable;
 
 	const fitted =
 		objectFit === 'contain' ||
